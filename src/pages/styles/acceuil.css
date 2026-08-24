@@ -1,0 +1,447 @@
+:root {
+    --gold: #d4af37;
+    --dark-bg: #050505;
+    --glass: rgba(255, 255, 255, 0.03);
+    --glass-border: rgba(255, 255, 255, 0.08);
+    --text-main: #ffffff;
+    --text-muted: #888888;
+}
+
+/* --- NOUVEAU: Toast Notifications --- */
+.toast-notification-acceuil {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translate(-50%, 120px);
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    color: white;
+    font-weight: 600;
+    z-index: 9999;
+    background-color: #f8b449; /* Jaune/Orange pour l'info */
+    box-shadow: 0 5px 20px rgba(0,0,0,0.4);
+    transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+    opacity: 0;
+}
+.toast-notification-acceuil.show {
+    transform: translate(-50%, 0);
+    opacity: 1;
+}
+
+
+
+
+
+.acceuil-container {
+    min-height: 100vh;
+    min-height: 100dvh;
+    width: 100vw;
+    background: url("https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1920&q=80") center/cover no-repeat;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    font-family: Arial, sans-serif;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+.hero-video-overlay {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at center, rgba(0,0,0,0.5) 0%, #000000 100%);
+    z-index: 0;
+    animation: pulseOverlay 10s infinite alternate;
+}
+
+.content-box {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    width: 100%;
+    max-width: 1200px;
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4rem;
+}
+
+/* Header Animations */
+.premium-header {
+    animation: slideDown 1s cubic-bezier(0.215, 0.610, 0.355, 1.000) forwards;
+}
+
+.logo-text {
+    color: var(--text-main);
+    font-size: 2.5rem;
+    letter-spacing: 12px;
+    font-weight: 200;
+    margin: 0;
+    text-shadow: 0 0 30px rgba(0,0,0,0.8);
+    margin-top: 5rem;
+}
+
+.logo-text span {
+    color: var(--gold);
+    font-weight: 700;
+    position: relative;
+    display: inline-block;
+}
+
+.logo-text span::after {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 2px;
+    bottom: -10px;
+    left: 0;
+    background: var(--gold);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.5s ease;
+    animation: lineGrow 1s 1s forwards ease-out;
+}
+
+.premium-header p {
+    color: var(--text-muted);
+    font-size: 1rem;
+    letter-spacing: 4px;
+    margin-top: 1.5rem;
+    text-transform: uppercase;
+    opacity: 0;
+    animation: fadeIn 1s 0.8s forwards;
+}
+
+/* Menu Grid */
+.menu-grid {
+    display: flex;
+    gap: 2.5rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    width: 100%;
+    perspective: 1000px;
+}
+
+.menu-card {
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-border);
+    padding: 3.5rem 2rem;
+    border-radius: 2px; /* Bords nets pour le style "Sérieux" */
+    width: 260px;
+    cursor: pointer;
+    transition: all 0.5s cubic-bezier(0.19, 1, 0.22, 1);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    position: relative;
+    overflow: hidden;
+    opacity: 0;
+    animation: fadeInUp 0.8s forwards;
+}
+
+.menu-card:nth-child(1) { animation-delay: 0.3s; }
+.menu-card:nth-child(2) { animation-delay: 0.5s; }
+.menu-card:nth-child(3) { animation-delay: 0.7s; }
+
+.menu-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: linear-gradient(135deg, transparent 0%, rgba(212, 175, 55, 0.05) 50%, transparent 100%);
+    transform: translateX(-100%);
+    transition: 0.6s;
+}
+
+.menu-card:hover::before {
+    transform: translateX(100%);
+}
+
+.menu-card:hover {
+    transform: translateY(-15px);
+    border-color: rgba(212, 175, 55, 0.3);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+    background: rgba(20, 20, 20, 0.6);
+}
+
+.menu-card span {
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: #ccc;
+    text-transform: uppercase;
+    transition: color 0.3s;
+}
+
+.menu-card:hover span {
+    color: var(--gold);
+}
+
+.menu-card svg {
+    color: var(--text-muted);
+    transition: all 0.4s ease;
+}
+
+.menu-card:hover svg {
+    color: var(--gold);
+    transform: scale(1.1);
+    filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.4));
+}
+
+/* Modal */
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.95);
+    backdrop-filter: blur(8px);
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow-y: auto;
+    padding: 1rem;
+    animation: fadeIn 0.3s ease-out;
+}
+
+.modal-card {
+    background: #0f0f0f;
+    padding: 3rem;
+    border-radius: 2px;
+    width: 100%;
+    max-width: 450px;
+    border: 1px solid var(--glass-border);
+    text-align: center;
+    position: relative;
+    box-shadow: 0 0 50px rgba(0,0,0,0.8);
+    animation: scaleIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.modal-card h2 {
+    color: var(--gold);
+    margin-bottom: 2rem;
+    font-weight: 300;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    font-size: 1.5rem;
+}
+
+.input-box {
+    position: relative;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    background: #161616;
+    border: 1px solid #333;
+    transition: border-color 0.3s;
+}
+
+.input-box:focus-within {
+    border-color: var(--gold);
+}
+
+.input-box svg {
+    margin-left: 1rem;
+    color: #555;
+}
+
+.input-box input {
+    width: 100%;
+    padding: 1rem;
+    background: transparent;
+    border: none;
+    color: white;
+    outline: none;
+    font-size: 1rem;
+    font-family: inherit;
+}
+
+.btn-submit {
+    width: 100%;
+    padding: 1rem;
+    background: var(--gold);
+    color: #000;
+    border: none;
+    font-weight: 700;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.3s;
+    margin-top: 1rem;
+    text-transform: uppercase;
+    border-radius: 2px;
+}
+
+.btn-submit:hover {
+    background: #fff;
+    box-shadow: 0 0 20px rgba(255,255,255,0.2);
+}
+
+.close-btn {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    background: none;
+    border: none;
+    color: #444;
+    cursor: pointer;
+    transition: color 0.3s;
+}
+
+.close-btn:hover {
+    color: #fff;
+}
+
+.error-msg {
+    color: #ff453a;
+    margin-bottom: 1rem;
+    font-size: 0.9rem;
+    background: rgba(255, 69, 58, 0.1);
+    padding: 0.5rem;
+    border-left: 2px solid #ff453a;
+}
+
+.acceuil-footer {
+    margin-top: auto;
+    color: #444;
+    font-size: 0.8rem;
+    letter-spacing: 1px;
+    animation: fadeIn 1s 1.5s forwards;
+    opacity: 0;
+}
+
+/* Animations Keyframes */
+@keyframes slideDown {
+    from { transform: translateY(-50px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes fadeInUp {
+    from { transform: translateY(60px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes scaleIn {
+    from { transform: scale(0.95); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes lineGrow {
+    to { transform: scaleX(1); }
+}
+
+@keyframes pulseOverlay {
+    from { opacity: 0.8; }
+    to { opacity: 1; }
+}
+
+/* ============================================================
+   RESPONSIVE ACCUEIL - LUXE & MINIMALISME MODERNE
+   ============================================================ */
+
+@media (max-width: 768px) {
+    .acceuil-container {
+        /* Ajustement du background pour mobile pour éviter le zoom excessif */
+        background-attachment: scroll;
+        height: -webkit-fill-available; /* Correction pour navigateurs mobiles */
+    }
+
+    .content-box {
+        padding: 1.5rem;
+        gap: 2.5rem;
+        justify-content: center;
+    }
+
+    /* Header plus compact mais impactant */
+    .logo-text { 
+        font-size: 2.4rem; 
+        letter-spacing: 6px; 
+        line-height: 1.1;
+    }
+
+    .premium-header p {
+        font-size: 0.75rem;
+        letter-spacing: 3px;
+        padding: 0 1rem;
+        line-height: 1.6;
+    }
+
+    /* Grid Menu : Passage en cartes élégantes et fines */
+    .menu-grid { 
+        flex-direction: column; 
+        align-items: center; 
+        gap: 1.2rem; 
+        width: 100%;
+        max-width: 340px; /* Force la finesse sur mobile */
+    }
+
+    .menu-card { 
+        width: 100%; 
+        padding: 2rem 1.5rem; 
+        flex-direction: row; /* Icône à gauche, texte à droite pour un look "App Pro" */
+        justify-content: flex-start;
+        gap: 1.5rem;
+        background: rgba(255, 255, 255, 0.04);
+        border-radius: 4px; /* Un peu plus doux mais reste pro */
+    }
+
+    .menu-card svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .menu-card span {
+        font-size: 0.8rem;
+        letter-spacing: 1.5px;
+    }
+
+    /* Modal Responsive - Full Screen sur petit mobile */
+    .modal-card {
+        padding: 2.5rem 1.5rem;
+        width: 90%;
+        max-width: none;
+        margin: 1rem;
+    }
+
+    .modal-card h2 {
+        font-size: 1.2rem;
+        margin-bottom: 1.5rem;
+    }
+
+    /* Inputs plus larges pour le confort tactile */
+    .input-box input {
+        padding: 1.2rem 1rem;
+    }
+
+    .btn-submit {
+        padding: 1.2rem;
+        font-size: 0.9rem;
+    }
+
+    .acceuil-footer {
+        position: absolute;
+        bottom: 20px;
+        font-size: 0.7rem;
+    }
+    .shop-name-header{
+        display: none;
+    }
+}
+
+/* Optimisation pour les écrans très petits (iPhone SE, etc.) */
+@media (max-width: 380px) {
+    .logo-text {
+        font-size: 2rem;
+    }
+    
+    .menu-card {
+        padding: 1.5rem 1rem;
+        gap: 1rem;
+    }
+}

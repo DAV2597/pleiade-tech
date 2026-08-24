@@ -1,0 +1,8 @@
+{
+  "projects": {
+    "default": "pleiade-tech",
+    "dist": "pleiade-tech"
+  },
+  "targets": {},
+  "etags": {}
+}

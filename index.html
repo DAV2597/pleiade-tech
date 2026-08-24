@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/LOGO1.png" />
+    
+    <link rel="manifest" href="/manifest.json">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#000000" />
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="PleiadeTech">
+    <link rel="apple-touch-icon" href="/LOGO1.png">
+    
+    <title>Pleiade-Tech</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+          // Enregistrement du Service Worker se trouvant dans public (ou racine dist)
+          navigator.serviceWorker.register("/sw.js")
+            .then(reg => {
+              reg.onupdatefound = () => {
+                const installingWorker = reg.installing;
+                installingWorker.onstatechange = () => {
+                  if (installingWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                    window.location.reload();
+                  }
+                };
+              };
+              console.log("Service Worker Pleiade prêt !");
+            })
+            .catch(err => console.error("Erreur SW:", err));
+        });
+      }
+    </script>
+  </body>
+</html>

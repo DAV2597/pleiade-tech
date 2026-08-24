@@ -1,0 +1,1322 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap');
+
+.certificate-identity,
+.certificate-center,
+.certificate-header-seal,
+.cert-owner-photo-v2,
+.cert-name-v2,
+.cert-desc-text,
+.cert-training-title,
+.date-box-v2,
+.signature-box { font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif; }
+
+.certificate-identity { flex: 1; text-align: left; }
+.rdc-header { position: relative; min-height: 150px; align-items: flex-start; }
+.certificate-header-seal { display: grid; place-items: center; gap: 4px; width: 140px; margin: 22px auto 0; text-align: center; font-family: Arial, sans-serif; font-size: 0.55rem; letter-spacing: 0.12em; line-height: 1.45; }
+.cert-owner-photo-v2 { position: relative; top: auto; right: auto; flex: 0 0 148px; width: 148px; height: 148px; margin: 0 0 0 28px; padding: 5px; border: 3px solid #d4af37; border-radius: 50%; background: #fff; box-shadow: 0 7px 18px rgba(0,0,0,0.14); }
+.cert-owner-photo-v2 img { border-radius: 50%; }
+.cert-logo-custom { width: 84px; height: 84px; margin-bottom: 8px; }
+.company-name-cert { max-width: 390px; margin: 0; color: #162236; font-family: Georgia, serif; font-size: 1.45rem; line-height: 1.05; }
+.rdc-text-header { color: #647084; font-family: Arial, sans-serif; font-size: 0.62rem; letter-spacing: 0.14em; }
+.certificate-center { display: flex; flex-direction: column; align-items: center; width: min(88%, 790px); margin: 0 auto; text-align: center; }
+.certificate-kicker { margin: 2px 0 7px; font: 700 0.68rem Arial, sans-serif; letter-spacing: 0.28em; }
+.cert-title { max-width: 820px; margin: 0; font-family: Georgia, serif; font-size: 2.6rem; font-weight: 500; letter-spacing: 0.08em; line-height: 1.1; }
+.certificate-rule { width: 72px; height: 3px; margin: 17px 0 18px; }
+.cert-text { margin: 0 0 14px; color: #6a7280; font-size: 1.05rem; letter-spacing: 0.03em; }
+.cert-name-v2 { max-width: 100%; margin: 0 0 18px; color: #152137; font-family: Georgia, serif; font-size: 2.35rem; font-weight: 700; letter-spacing: 0.08em; line-height: 1.05; overflow-wrap: anywhere; }
+.cert-desc-text { max-width: 690px; margin: 0; color: #515b6b; font-size: 1.05rem; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cert-training-title { max-width: 690px; margin: 17px 0 0; padding: 10px 25px 8px; color: #a07c1a; border-bottom: 1px solid #d4af37; font-family: Georgia, serif; font-size: 1.4rem; line-height: 1.2; overflow-wrap: anywhere; }
+.cert-footer { margin-top: 16px; padding: 0 40px 14px; }
+.signature-box { min-width: 190px; color: #4b5563; }
+.signature-box p { margin: 0 0 9px; font-family: Arial, sans-serif; font-size: 0.72rem; letter-spacing: 0.04em; }
+.signature-line { width: 165px; height: 1px; margin: 0 auto 7px; background: #687386; }
+.signature-label { color: #9a7a25; font: 700 0.6rem Arial, sans-serif; letter-spacing: 0.22em; }
+.date-box-v2 { margin: 0 0 2px; color: #687386; font-family: Arial, sans-serif; font-size: 0.72rem; letter-spacing: 0.04em; }
+
+/* Amélioration de la fluidité générale */
+* {
+    box-sizing: border-box;
+}
+
+/* --- NOUVEAU: Animation de neige dorée --- */
+#snow-animation-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 9999;
+    overflow: hidden;
+}
+
+.snow-particle {
+    position: absolute;
+    background-color: #d4af37;
+    border-radius: 50%;
+    opacity: 0.6;
+    animation: fall linear infinite;
+    box-shadow: 0 0 8px rgba(212, 175, 55, 0.5);
+}
+
+@keyframes fall {
+    from { transform: translateY(-10vh); }
+    to {
+        transform: translateY(100vh);
+        opacity: 0;
+    }
+}
+
+
+* {
+    box-sizing: border-box;
+}
+
+.centered-flex {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+}
+
+/* --- NOUVEAU: Bouton retour mieux placé --- */
+.back-button-top-left {
+    position: absolute;
+    top: 2rem;
+    left: 2rem;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid #333;
+    color: white;
+    padding: 10px;
+    border-radius: 50%;
+    cursor: pointer;
+    z-index: 100;
+    display: flex;
+}
+
+/* --- NOUVEAU: Style pour les notifications "Toast" --- */
+.toast-notification {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translate(-50%, 100px); /* Commence en dehors de l'écran */
+    padding: 15px 25px;
+    border-radius: 8px;
+    color: white;
+    font-weight: 600;
+    z-index: 2000;
+    box-shadow: 0 5px 20px rgba(0,0,0,0.4);
+    transition: transform 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+    opacity: 0;
+}
+
+.toast-notification.show {
+    transform: translate(-50%, 0); /* Revient à sa position normale */
+    opacity: 1;
+}
+
+.toast-notification.error {
+    background-color: #f85149; /* Rouge pour les erreurs */
+}
+
+.toast-notification.success {
+    background-color: #3fb950; /* Vert pour les succès */
+}
+
+/* --- NOUVEAU: Modal de confirmation --- */
+.confirm-modal {
+    text-align: center;
+}
+.confirm-modal h3 {
+    color: #f8b449; /* Jaune/Orange pour l'avertissement */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+.confirm-actions {
+    display: flex;
+    gap: 1rem;
+    margin-top: 1.5rem;
+}
+.btn-cancel, .btn-confirm-danger {
+    flex: 1;
+    padding: 10px;
+    border-radius: 4px;
+    font-weight: bold;
+    cursor: pointer;
+}
+.btn-cancel { background: #333; color: white; border: 1px solid #555; }
+.btn-confirm-danger { background: #f85149; color: white; border: none; }
+
+
+.formation-page-wrapper {
+    background-color: #050505;
+    color: white;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 4rem 1rem;
+}
+
+.formation-centered-container {
+    width: 100%;
+    max-width: 1280px;
+    display: flex;
+    flex-direction: column;
+    align-items: center; /* Centrage global moderne */
+    text-align: center;
+    padding: 0 20px;
+}
+
+.text-center {
+    text-align: center;
+    width: 100%;
+}
+
+.formation-header h1 {
+    letter-spacing: 5px;
+    color: #d4af37;
+    margin-bottom: 2rem;
+}
+
+.bold-title {
+    font-weight: 800;
+    text-shadow: 0 0 10px rgba(212, 175, 55, 0.3);
+}
+
+.membres-scroll-horizontal {
+    width: 100%;
+    margin-bottom: 2.5rem;
+}
+
+.horizontal-container {
+    display: flex;
+    overflow-x: auto;
+    gap: 12px;
+    padding: 1rem 0;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.membre-card-story {
+    flex: 0 0 130px;
+    height: 190px;
+    border-radius: 12px;
+    position: relative;
+    overflow: hidden;
+    border: 2px solid rgba(212, 175, 55, 0.2);
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+}
+
+.membre-card-story:hover {
+    transform: translateY(-5px);
+    border-color: #d4af37;
+    box-shadow: 0 8px 25px rgba(212, 175, 55, 0.2);
+}
+
+.membre-card-story img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.membre-name-overlay {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    padding: 10px 5px;
+    background: linear-gradient(transparent, rgba(0,0,0,0.9));
+    color: white;
+    font-size: 0.75rem;
+    font-weight: bold;
+    text-align: center;
+}
+
+/* Banner Section */
+.formation-banner-section {
+    width: 100%;
+    margin-bottom: 2rem;
+}
+
+.large-training-frame {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 21 / 9;
+    background: #121212;
+    border: 1px solid #333;
+    border-radius: 12px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.3s;
+}
+
+.large-training-frame:hover {
+    border-color: #d4af37;
+}
+
+/* Actions et Recherche Modernes */
+.action-bar-container {
+    display: flex;
+    width: 100%;
+    gap: 1rem;
+    margin-top: 2rem; 
+    margin-bottom: 1.5rem;
+}
+
+.section-title {
+    font-size: 1.1rem;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 15px;
+}
+
+.section-divider {
+    height: 1px;
+    width: 100%;
+    background: linear-gradient(90deg, rgba(212,175,55,0.2), transparent);
+    margin: 1.5rem 0;
+}
+
+.search-box {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    background: rgba(255,255,255,0.05);
+    padding: 0 1.2rem;
+    border-radius: 8px;
+    border: 1px solid #333;
+    transition: border-color 0.3s;
+}
+
+.search-box input {
+    background: none;
+    border: none;
+    color: white;
+    padding: 0.8rem;
+    width: 100%;
+    outline: none;
+}
+
+.plus-btn {
+    background: #d4af37;
+    border: none;
+    border-radius: 4px;
+    padding: 0 1rem;
+    cursor: pointer;
+}
+
+/* --- NOUVEAU: Bouton d'export PDF --- */
+.export-btn {
+    background: #1a1a1a;
+    border: 1px solid #333;
+    color: #d4af37;
+    border-radius: 4px;
+    padding: 0 1rem;
+    cursor: pointer;
+}
+
+/* Cartes Inscrits */
+.inscrits-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: 100%;
+}
+
+.inscrit-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.05);
+}
+
+.inscrit-actions button, .actions-cell button {
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    margin-left: 0.5rem;
+    cursor: pointer;
+    padding: 5px;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+}
+
+.inscrit-actions button:hover, .actions-cell button:hover {
+    background-color: rgba(255,255,255,0.1);
+    color: white;
+}
+
+.inscrit-actions button.del-btn:hover, .actions-cell button.del-btn:hover {
+    color: #ff453a; /* Danger color */
+}
+
+/* Style Certificat */
+.certificat-paper {
+    background: #ffffff;
+    color: #000;
+    width: 1122px; /* Largeur A4 standard en pixels */
+    height: 794px;  /* Hauteur A4 standard en pixels */
+    aspect-ratio: 1.414;
+    padding: 30px;
+    margin: 2rem auto;
+    font-family: Georgia, 'Times New Roman', serif;
+    position: relative;
+    box-shadow: 0 0 30px rgba(0,0,0,0.5);
+    box-sizing: border-box;
+    overflow: hidden; /* Empêche tout contenu de sortir du papier */
+}
+
+.certificate-stage {
+    width: min(100%, 1180px);
+    padding: 1.25rem;
+    background: linear-gradient(145deg, rgba(255,255,255,0.06), rgba(212,175,55,0.04));
+    border: 1px solid rgba(212,175,55,0.2);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.22);
+}
+.certificate-stage-label { display: flex; align-items: center; gap: 0.5rem; color: #d4af37; font-size: 0.8rem; margin: 0 auto 0.75rem; max-width: 1122px; }
+.certificate-helper { color: #8b949e; margin: 0.5rem 0 0; font-size: 0.9rem; }
+
+.certificat-border {
+    border: 20px double #d4af37;
+    border: 15px double #d4af37;
+    height: 100%;
+    width: 100%;
+    padding: 40px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between; /* Distribue le contenu verticalement */
+    box-sizing: border-box;
+}
+
+.cert-desc { 
+    margin: 20px auto; 
+    font-size: 1.2rem; 
+    max-width: 800px; 
+    line-height: 1.8;
+    white-space: pre-wrap; /* Reconnait les retours à la ligne du textarea */
+    word-wrap: break-word; /* Force le retour à la ligne si le mot est trop long */
+    text-align: center;
+}
+
+.rdc-text-header { font-weight: bold; margin-top: 5px; font-size: 1.1rem; }
+.rdc-motto { font-style: italic; font-size: 0.9rem; }
+.cert-encouragement { font-style: italic; margin: 20px 0; line-height: 1.5; color: #444; }
+.cert-text { margin-top: 30px; font-size: 1.1rem; }
+
+.btn-print-cert {
+    background: #d4af37;
+    color: #000;
+    padding: 15px 30px;
+    border: none;
+    font-weight: bold;
+    cursor: pointer;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 20px auto;
+}
+
+.btn-pdf-cert { background: #172033; color: #fff; }
+.certificate-color-field { display: flex; align-items: center; gap: 0.55rem; }
+.certificate-color-field label { flex: 1; }
+.certificate-color-field input[type="color"] { width: 44px; height: 32px; padding: 2px; cursor: pointer; }
+.certificat-controls { position: relative; z-index: 2; }
+.certificat-controls .download-btns-group { flex-wrap: wrap; }
+.certificat-controls .btn-print-cert { margin: 0; min-height: 44px; }
+.cert-title { letter-spacing: 0.08em; text-wrap: balance; }
+.company-name-cert { letter-spacing: 0.12em; }
+.rdc-header { justify-content: center; min-height: 132px; margin-bottom: 24px; }
+.certificate-identity { flex: 0 1 620px; text-align: center; }
+.company-name-cert { max-width: 100%; margin: 0 auto; font-size: 1.75rem; }
+.rdc-text-header { text-align: center; margin-top: 9px; letter-spacing: 0.22em; }
+.certificate-header-seal { position: absolute; right: 12px; top: 16px; margin: 0; }
+.certificate-actions { display: flex; justify-content: flex-end; align-items: center; gap: 12px; width: 100%; margin-top: 1rem; }
+.certificate-actions .btn-print-cert { margin: 0; min-width: 150px; justify-content: center; }
+
+.gold-btn { background: #d4af37; color: black; font-weight: 900; border: none; }
+.gold-field { background: linear-gradient(135deg, #d4af37, #b5952f) !important; border: 2px solid white !important; }
+.gold-field input { color: black !important; font-weight: bold; }
+
+.rdc-header {
+    display: flex;
+    justify-content: space-between; /* Logo à gauche, Photo à droite */
+    align-items: center; /* Alignement parfait sur la même ligne */
+    width: 100%;
+    margin-bottom: 40px;
+    padding: 0 10px;
+}
+
+.membre-item {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    background: rgba(255, 255, 255, 0.03);
+    padding: 1rem;
+    border-radius: 8px;
+}
+
+.membre-avatar-container {
+    width: 80px;
+    height: 80px;
+    border-radius: 100%;
+    border: 2px solid #d4af37;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.cert-title { font-size: 2.8rem; color: #d4af37; margin: 10px 0; font-weight: bold; } /* Adjusted font size */
+.cert-name { 
+    font-size: 2.8rem; 
+    border-bottom: 2px solid #000; 
+    padding: 0 40px; 
+    margin: 10px 0; 
+    font-family: Arial, sans-serif;
+    color: #111;
+}
+
+.signature-line {
+    width: 150px;
+    height: 1px;
+    background: #000;
+    margin-top: 5px;
+}
+
+@media print {
+    .no-print { display: none !important; }
+    body { background: white; }
+    .certificat-paper { margin: 0; box-shadow: none; transform: scale(1); }
+}
+.gold-field {
+    background: linear-gradient(135deg, #d4af37, #b5952f) !important;
+    border-color: #fff !important;
+}
+
+.gold-field input {
+    color: #000 !important;
+    font-weight: 900;
+}
+
+.inscrits-table-container {
+    width: 100%;
+    overflow-x: auto; /* Scroll horizontal pour ne pas écraser les données */
+    margin-top: 2.5rem;
+    background: rgba(18, 18, 18, 0.8);
+    border-radius: 12px;
+    border: 1px solid #333;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    -webkit-overflow-scrolling: touch;
+}
+
+.inscrits-table {
+    min-width: 900px; /* Empêche le tableau d'être coincé */
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.inscrits-table th { 
+    padding: 18px 15px; 
+    border-bottom: 2px solid #333; 
+    color: #d4af37; 
+    text-transform: uppercase;
+    font-size: 0.85rem;
+    letter-spacing: 1px;
+}
+
+.inscrits-table td { 
+    padding: 16px 15px; 
+    border-bottom: 1px solid #222; 
+    font-size: 0.95rem;
+    color: #e0e0e0;
+}
+
+/* Couleurs d'actions Premium */
+.action-info { color: #58a6ff !important; background: none; border: none; cursor: pointer; padding: 5px; }
+.action-download { color: #d4af37 !important; background: none; border: none; cursor: pointer; padding: 5px; }
+.action-edit { color: #3fb950 !important; background: none; border: none; cursor: pointer; padding: 5px; }
+.action-delete { color: #f85149 !important; background: none; border: none; cursor: pointer; padding: 5px; }
+
+/* --- NOUVEAU: Pastilles de statut de paiement --- */
+.status-badge {
+    padding: 5px 12px;
+    border-radius: 50px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+.status-paid {
+    background-color: rgba(63, 185, 80, 0.15);
+    color: #3fb950;
+}
+.status-partial {
+    background-color: rgba(248, 180, 73, 0.15);
+    color: #f8b449;
+}
+.status-unpaid {
+    background-color: rgba(248, 81, 73, 0.15);
+    color: #f85149;
+}
+
+/* --- RE-MAQUILLAGE MODAL INFO (TICKET STYLE) --- */
+.certificat-controls .section-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4rem; /* Évite que le titre et le bouton se collent */
+    padding-bottom: 1rem;
+}
+
+.modal-overlay {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.info-modal {
+    background: #111 !important;
+    border: none !important;
+    padding: 0 !important;
+    max-width: 400px !important;
+    max-height: 90vh !important;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    filter: drop-shadow(0 10px 30px rgba(0,0,0,0.8));
+    /* Effet encoche ticket */
+    mask-image: radial-gradient(circle at 0 70%, transparent 15px, black 16px),
+                radial-gradient(circle at 100% 70%, transparent 15px, black 16px);
+}
+
+/* Animation Scan Laser */
+.scan-line {
+    position: absolute;
+    width: 100%;
+    height: 3px;
+    background: linear-gradient(90deg, transparent, #d4af37, transparent);
+    box-shadow: 0 0 15px #d4af37, 0 0 5px #fff;
+    z-index: 100;
+    pointer-events: none;
+    animation: laserScan 4s infinite linear;
+}
+
+@keyframes laserScan {
+    0% { top: 0; opacity: 0; }
+    10% { opacity: 1; }
+    90% { opacity: 1; }
+    100% { top: 100%; opacity: 0; }
+}
+
+.info-header {
+    background: linear-gradient(180deg, #1a1a1a 0%, #000 100%);
+    padding: 2.5rem 2rem 1.5rem;
+    text-align: center;
+    border-bottom: 1px dashed rgba(212, 175, 55, 0.3);
+    position: relative;
+}
+
+.info-avatar {
+    width: 90px;
+    height: 90px;
+    margin: 0 auto 1rem;
+    border: 2px solid #d4af37;
+    padding: 3px;
+    border-radius: 100%;
+    overflow: hidden; /* Empêche la photo de dépasser */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+}
+
+.info-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 100%;
+}
+
+.info-body {
+    padding: 2rem;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.info-row {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 15px;
+    color: #bbb;
+}
+
+.info-row b { color: white; }
+
+@media (max-width: 768px) {
+    .info-modal {
+        width: 100% !important;
+        max-height: 90vh !important;
+    }
+}
+
+.text-gold-bold { color: #d4af37; font-weight: bold; }
+
+.table-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 1px solid var(--accent-gold); }
+
+/* Modal Info Moderne */
+.info-modal {
+    background: #0a0a0a !important;
+    border: 1px solid #d4af37 !important;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 20px rgba(212, 175, 55, 0.1) !important;
+    width: 95% !important;
+    max-width: 500px !important;
+    padding: 2.5rem !important;
+    border-radius: 12px !important;
+}
+
+.info-header-premium {
+    text-align: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    padding-bottom: 2rem;
+    margin-bottom: 2rem;
+}
+
+.info-avatar-large {
+    width: 110px;
+    height: 110px;
+    margin: 0 auto 1rem;
+    border-radius: 50%;
+    border: 2px solid #d4af37;
+    overflow: hidden;
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.2);
+}
+
+.info-avatar-large img { width: 100%; height: 100%; object-fit: cover; }
+
+.matricule-badge {
+    background: linear-gradient(135deg, #d4af37, #b5952f);
+    color: black;
+    display: inline-block;
+    padding: 6px 20px;
+    border-radius: 50px;
+    font-weight: 800;
+    font-size: 0.9rem;
+    letter-spacing: 1.5px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+}
+
+.info-content-grid {
+    display: grid;
+    gap: 1rem;
+    text-align: left;
+}
+
+.info-field {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 0.8rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+.info-field span { color: #8b949e; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; }
+.info-field p { font-weight: 600; color: #f5f5f5; margin: 0; font-size: 1rem; }
+
+.btn-close-info {
+    margin-top: 2rem;
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid #333;
+    width: 100%;
+    padding: 12px;
+    cursor: pointer;
+    border-radius: 6px;
+    font-weight: 600;
+    transition: all 0.3s ease;
+}
+
+.btn-close-info:hover {
+    background: #111;
+    color: white;
+    border-color: #555;
+}
+.official-seal-img { width: 80px; margin-bottom: 5px; }
+.cert-logo-custom { width: 100px; height: 100px; object-fit: cover; border-radius: 100%; border: 3px solid #d4af37; margin-bottom: 10px; }
+.cert-owner-photo-v2 {
+    position: absolute;
+    top: 50px;
+    right: 50px;
+    width: 250px;
+    height: 300px;
+    border: 4px solid #d4af37;
+    border-radius: 6px;
+    overflow: hidden;
+    padding: 3px;
+    background: white;
+    z-index: 10;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+}
+.cert-owner-photo-v2 img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
+.cert-training-title { font-size: 1.4rem; color: #333; margin: 15px 0; border-bottom: 1px solid #ccc; padding-bottom: 10px; }
+.signature-space { height: 60px; display: flex; align-items: flex-end; justify-content: center; font-family: Arial, sans-serif; font-size: 1.5rem; color: #555; }
+
+.cert-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    width: 100%;
+    margin-top: auto;
+    padding: 0 40px 40px;
+    box-sizing: border-box;
+}
+
+.control-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.file-btn {
+    background: #222;
+    padding: 10px;
+    border-radius: 4px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.membre-img-circle {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.large-training-frame {
+    width: 100%;
+    height: 450px;
+    background: #121212;
+    border: 1px solid #333;
+    margin-top: 1rem;
+}
+
+.banner-img { /* Style for the training banner image */
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.banner-placeholder { /* Placeholder for the training banner */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: #888;
+    font-size: 1.1rem;
+    gap: 10px;
+    cursor: pointer;
+}
+
+.modal-card.full-form { /* Full form modal styling */
+    max-width: 700px;
+    padding: 2rem;
+}
+
+.form-grid { /* Grid for form fields */
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.input-group { /* Input group styling */
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255,255,255,0.05);
+    padding: 10px 15px;
+    border-radius: 4px;
+    border: 1px solid #333;
+}
+
+.input-group input, .input-group select { /* Input and select styling within groups */
+    flex: 1;
+    background: none;
+    border: none;
+    color: white;
+    outline: none;
+}
+
+/* Styles pour le Modal d'Information Moderne Premium */
+.info-modal {
+    background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%) !important;
+    border: 1px solid var(--accent-gold) !important;
+    padding: 3rem 2rem !important;
+    text-align: center;
+    max-width: 450px !important;
+    border-radius: 12px !important;
+    box-shadow: 0 0 50px rgba(212, 175, 55, 0.15) !important;
+}
+
+.info-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 2rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    padding-bottom: 1.5rem;
+}
+
+.info-avatar {
+    width: 110px;
+    height: 110px;
+    border-radius: 50%;
+    border: 3px solid var(--accent-gold);
+    padding: 4px;
+    margin-bottom: 1rem;
+    overflow: hidden;
+    box-shadow: 0 0 20px rgba(212, 175, 55, 0.2);
+}
+
+.info-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.info-id {
+    color: var(--accent-gold);
+    font-weight: 700;
+    font-size: 0.85rem;
+    letter-spacing: 2px;
+    background: rgba(212, 175, 55, 0.1);
+    padding: 6px 16px;
+    border-radius: 50px;
+    margin-top: 0.5rem;
+}
+
+.info-body {
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+    text-align: left;
+    margin-bottom: 2.5rem;
+}
+
+.info-row {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+    color: #e0e0e0;
+    font-size: 0.95rem;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    padding-bottom: 0.6rem;
+}
+
+.info-row svg {
+    color: var(--accent-gold);
+    flex-shrink: 0;
+}
+
+.btn-close-premium {
+    width: 100%;
+    background: transparent;
+    color: var(--accent-gold);
+    border: 1px solid var(--accent-gold);
+    padding: 1rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border-radius: 6px;
+    text-transform: uppercase;
+}
+
+.btn-close-premium:hover {
+    background: var(--accent-gold);
+    color: black;
+    box-shadow: 0 0 15px rgba(212, 175, 55, 0.4);
+}
+
+.text-danger { color: #f85149; font-weight: bold; }
+
+/* Responsive */
+@media (max-width: 768px) {
+    .formation-centered-container {
+        padding: 0 15px;
+    }
+
+    .formation-header h1 {
+        font-size: 1.4rem;
+        letter-spacing: 1px;
+    }
+
+    .large-training-frame {
+        aspect-ratio: 4 / 3; /* Plus carré sur mobile pour l'affiche */
+    }
+
+    .membre-card-story {
+        flex: 0 0 110px;
+        height: 160px;
+    }
+
+    .action-bar-container {
+        flex-direction: row; /* On garde en ligne pour un look moderne */
+        align-items: stretch;
+    }
+
+    .search-box input {
+        font-size: 0.8rem;
+    }
+    
+    /* --- STYLE FULL STACK (FEED CARD) POUR LES CONTROLES --- */
+    .certificat-controls {
+        background: #111;
+        border: 1px solid var(--border-color);
+        border-radius: 16px;
+        padding: 1.5rem;
+        width: 100%;
+        max-width: 480px;
+        margin: 0 auto 2rem;
+        box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+
+    .certificat-controls .section-header {
+        flex-direction: column;
+        gap: 15px;
+        margin-bottom: 1.5rem !important;
+        text-align: center;
+        border: none;
+        padding: 0;
+    }
+
+    .download-btns-group {
+        display: flex;
+        gap: 10px;
+        width: 100%;
+    }
+
+    .btn-print-cert {
+        flex: 1;
+        padding: 12px 5px;
+        font-size: 0.75rem;
+        justify-content: center;
+    }
+
+    /* Aperçu A4 fluide sur mobile */
+    .certificat-page-wrapper {
+        padding: 5px;
+        overflow-x: hidden;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .certificat-paper {
+        width: min(1122px, calc(100vw - 20px)) !important;
+        height: auto !important;
+        aspect-ratio: 1122 / 794;
+        transform: none;
+        margin: 1rem auto !important;
+        padding: 10px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+        border-radius: 4px;
+        display: block !important; /* Force l'affichage */
+    }
+}
+
+.banner-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.banner-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: #888;
+    font-size: 1.1rem;
+    gap: 10px;
+    cursor: pointer;
+}
+
+.modal-card.full-form {
+    max-width: 700px;
+    padding: 2rem;
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.input-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255,255,255,0.05);
+    padding: 10px 15px;
+    border-radius: 4px;
+    border: 1px solid #333;
+}
+
+.input-group input, .input-group select {
+    flex: 1;
+    background: none;
+    border: none;
+    color: white;
+    outline: none;
+}
+
+/* Nouveaux styles pour le sélecteur de devise */
+.devise-select {
+    background: #333;
+    color: var(--accent-gold);
+    border: none;
+    padding: 0 10px;
+    font-weight: bold;
+    cursor: pointer;
+    border-top-right-radius: 4px;
+    border-bottom-right-radius: 4px;
+    align-self: stretch; /* Pour prendre toute la hauteur */
+}
+
+.readonly-field {
+    background-color: rgba(255, 255, 255, 0.02) !important;
+    color: #888 !important;
+    font-style: italic;
+    text-align: center;
+}
+
+/* Nouveaux styles pour les cartes de statistiques */
+.stats-grid-formation {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    width: 100%;
+    margin-bottom: 2rem;
+}
+
+.stat-card-formation {
+    padding: 1.5rem;
+    text-align: center;
+}
+
+.stat-card-formation h3 {
+    margin: 0 0 0.5rem;
+    font-size: 0.9rem;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.stat-card-formation .stat-value {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 700;
+}
+.stat-card-formation .stat-sub-value {
+    font-size: 1rem;
+    font-weight: 400;
+    color: #888;
+    margin-left: 0.5rem;
+}
+
+.readonly-group {
+    grid-column: span 2; /* Le champ de reste prend toute la largeur */
+}
+
+.stat-card-formation .stat-value.gold { color: var(--accent-gold); }
+.stat-card-formation .stat-value.red { color: var(--accent-red); }
+
+/* Nouveaux styles pour la visionneuse d'images */
+.image-viewer-modal {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    width: 90vw;
+    height: 90vh;
+}
+.image-viewer-modal img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+}
+.image-viewer-actions {
+    position: relative; /* Changé de 'absolute' à 'relative' */
+    width: 100%;
+    max-width: 500px; /* Limite la largeur sur les grands écrans */
+    left: 50%;
+    transform: translateX(-50%);
+    margin-top: 1.5rem; /* Espace entre l'image et la barre d'actions */
+    text-align: center;
+    background: rgba(18, 18, 18, 0.7);
+    padding: 1rem 1.5rem;
+    border-radius: 8px;
+    backdrop-filter: blur(5px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* --- NOUVEAU: Style pour le conteneur du graphique --- */
+.chart-container-formation {
+    width: 100%;
+    max-width: 600px; /* Limite la largeur pour une meilleure lisibilité */
+    margin: 2rem auto; /* Centre le graphique */
+    padding: 2rem;
+}
+
+.chart-container-formation h3 {
+    text-align: center;
+    margin-bottom: 1.5rem;
+    color: var(--accent-gold);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.no-data-message {
+    color: #888;
+    text-align: center;
+    padding: 2rem 0;
+}
+/* --- NOUVEAU: Style pour le champ de téléversement de fichier --- */
+.file-upload-group {
+    padding: 0 !important;
+    overflow: hidden; /* Pour que le label prenne bien les coins arrondis */
+}
+
+.file-upload-label-styled {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    padding: 10px 15px;
+    transition: background-color 0.2s ease;
+}
+
+.file-upload-label-styled:hover {
+    background-color: rgba(212, 175, 55, 0.1);
+}
+
+.file-upload-label-styled span {
+    color: var(--accent-gold);
+    font-weight: 600;
+}
+
+
+/* Responsive */
+@media (max-width: 768px) {
+    .rdc-header { min-height: 92px; margin-bottom: 12px; padding: 0 4px; justify-content: center; }
+    .certificate-identity { text-align: center; }
+    .cert-logo-custom { width: 54px; height: 54px; }
+    .company-name-cert { max-width: 100%; font-size: 0.88rem; }
+    .rdc-text-header { font-size: 0.42rem; letter-spacing: 0.08em; text-align: center; }
+    .certificate-header-seal { display: none; }
+    .cert-owner-photo-v2 { flex-basis: 72px; width: 72px; height: 72px; margin-left: 8px; padding: 3px; border-width: 2px; }
+    .certificate-center { width: 92%; }
+    .certificate-actions { justify-content: stretch; margin-top: 0.8rem; }
+    .certificate-actions .btn-print-cert { width: 100%; }
+    .certificate-kicker { font-size: 0.38rem; letter-spacing: 0.18em; margin-bottom: 4px; }
+    .cert-title { max-width: 100%; font-size: 1.15rem; letter-spacing: 0.05em; }
+    .certificate-rule { width: 42px; height: 2px; margin: 8px 0 9px; }
+    .cert-text { margin-bottom: 7px; font-size: 0.62rem; }
+    .cert-name-v2 { margin-bottom: 8px; font-size: 1.05rem; letter-spacing: 0.04em; }
+    .cert-desc-text { font-size: 0.62rem; line-height: 1.35; }
+    .cert-training-title { max-width: 90%; margin-top: 8px; padding: 5px 8px 4px; font-size: 0.72rem; }
+    .cert-footer { gap: 10px; padding: 0 8px 5px; }
+    .signature-box { min-width: 90px; }
+    .signature-box p { margin-bottom: 4px; font-size: 0.42rem; }
+    .signature-line { width: 75px; margin-bottom: 3px; }
+    .signature-label, .date-box-v2 { font-size: 0.38rem; }
+
+    .certificat-paper {
+        width: min(1122px, 100vw - 20px) !important;
+        height: auto !important;
+        aspect-ratio: 1122 / 794;
+        transform: none;
+        margin: 1rem auto !important;
+        padding: 10px;
+    }
+    .certificat-border {
+        padding: 4%;
+        border-width: 8px;
+    }
+    .cert-title { font-size: 1.8rem; }
+    .cert-name { font-size: 1.5rem; padding: 0 20px; }
+    .cert-training-title { font-size: 1.1rem; }
+    .rdc-header { flex-direction: column; gap: 15px; margin-bottom: 20px; }
+    .rdc-seal, .pleiade-stamp { text-align: center; }
+    .cert-owner-photo { top: 10px; right: 10px; width: 80px; height: 100px; }
+    .cert-footer { flex-direction: column; gap: 20px; }
+    .date-box { position: static; transform: none; margin-top: 20px; }
+    
+    .back-button-top-left {
+        top: 1rem;
+        left: 1rem;
+    }
+    
+    /* --- NOUVEAU: Formulaire vertical sur mobile --- */
+    .form-grid { 
+        grid-template-columns: 1fr; 
+    }
+    .modal-card.full-form { padding: 1rem; }
+    .inscrits-table th, .inscrits-table td { padding: 8px; font-size: 0.8rem; }
+    .stats-grid-formation {
+        grid-template-columns: 1fr;
+    }
+    .stat-card-formation .stat-value { font-size: 1.5rem; }
+
+    .table-avatar { width: 30px; height: 30px; }
+    .actions-cell button { padding: 2px; }
+    .search-box input { padding: 0.5rem; }
+    .plus-btn { padding: 0 0.8rem; }
+    .login-form-mini .input-group { padding: 8px 12px; }
+
+    .image-viewer-modal {
+        width: 95vw;
+        height: 80vh;
+    }
+
+    .certificate-stage { width: 100%; padding: 0.65rem; border-radius: 8px; }
+    .certificate-stage-label { margin-bottom: 0.4rem; }
+    .certificat-controls .download-btns-group { display: grid !important; grid-template-columns: 1fr; gap: 0.55rem !important; }
+    .certificat-controls .btn-print-cert { width: 100%; }
+    .certificat-controls .section-header h1 { font-size: 1.35rem; }
+}
+
+.info-modal {
+    background: linear-gradient(145deg, #121212, #080808) !important;
+    border: 1px solid #d4af37 !important;
+    box-shadow: 0 0 40px rgba(212, 175, 55, 0.2) !important;
+    width: 90% !important;
+    max-width: 450px !important;
+}
