@@ -2,9 +2,6 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Search, Plus, Trash2, Edit, User, MessageCircle, Mail, DollarSign, Briefcase, GraduationCap, Download, X, MapPin, Calendar, Info, ArrowLeft, Camera, Lock, Eye, Clock, QrCode, AlertTriangle, FileText } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { db } from "./firebase"; // Correction: ajout de getDocs et where
-import { auth } from "./firebase";
-import { signInWithEmailAndPassword } from "firebase/auth";
-import { getDefaultAdminAccount } from "./auth/defaultAccounts";
 import { collection, onSnapshot, addDoc, deleteDoc, doc, serverTimestamp, query, orderBy, getDoc, setDoc, updateDoc } from "firebase/firestore";
 import { Chart as ChartJS, ArcElement, Tooltip, Legend } from 'chart.js';
 import { Doughnut } from 'react-chartjs-2';
@@ -23,11 +20,9 @@ export default function Formation({ user, setAuthUser }) {
   const [showInfoModal, setShowInfoModal] = useState(false);
   const [selectedInscrit, setSelectedInscrit] = useState(null);
   const [showImageModal, setShowImageModal] = useState({ open: false, src: '', name: '' });
-  const [showLoginModal, setShowLoginModal] = useState(false);
   const [toast, setToast] = useState({ show: false, message: '', type: '' });
   const [confirmModal, setConfirmModal] = useState({ show: false, title: '', message: '', onConfirm: null });
   const [trainingBanner, setTrainingBanner] = useState(null);
-  const [adminLogin, setAdminLogin] = useState({ name: "", password: "" }); // Changed 'code' to 'password' for consistency
   const initialFormState = {
     nom: "", mail: "", whatsapp: "", naissance: "", adresse: "", genre: "Masculin", experience: "", 
     formation: "Programmation Web", 
@@ -35,7 +30,6 @@ export default function Formation({ user, setAuthUser }) {
     photo: null, paye: false
   };
   const [formData, setFormData] = useState(initialFormState);
-  const [isRegistered, setIsRegistered] = useState(localStorage.getItem('pleiade_registered') === 'true');
   const [editingId, setEditingId] = useState(null);
   const isAdmin = user?.role === 'admin';
 
@@ -97,17 +91,6 @@ export default function Formation({ user, setAuthUser }) {
       { name: "aseri", displayName: "Ir aseri", img: "../180330e426664b2a9d27c3a4432c22a7.jpg"}
     ];
 
-  useEffect(() => {
-    // If not admin and already registered, show login modal
-    if (!isAdmin && isRegistered) {
-      setShowLoginModal(true);
-    }
-  }, [isAdmin, isRegistered]);
-
-  const handleAdminCheck = () => {
-    setShowLoginModal(true);
-  };
-
   const handleOpenAddModal = () => {
     resetForm();
     setShowModal(true);
@@ -116,28 +99,6 @@ export default function Formation({ user, setAuthUser }) {
   const resetForm = () => {
     setFormData(initialFormState);
     setEditingId(null);
-  };
-
-  const handleLoginSubmit = async (e) => {
-    e.preventDefault();
-
-    // 1. Vérification des super-admins (liste locale)
-    try {
-        const defaultAccount = getDefaultAdminAccount(adminLogin.name);
-        if (!defaultAccount) {
-          showToast("Utilisez la connexion Admin de l’accueil pour ce compte.");
-          return;
-        }
-        const account = await signInWithEmailAndPassword(auth, defaultAccount.email, adminLogin.password);
-        const token = await account.user.getIdTokenResult(true);
-        if (token.claims.role !== 'admin') throw new Error('missing-admin-role');
-        const user = { role: 'admin', name: account.user.displayName || defaultAccount.name, uid: account.user.uid };
-        localStorage.setItem("user", JSON.stringify(user));
-        setAuthUser(user);
-        setShowLoginModal(false);
-    } catch (err) {
-        showToast(err.message === 'missing-admin-role' ? "Ce compte n’a pas le rôle administrateur Firebase." : "Nom ou mot de passe incorrect.");
-    }
   };
 
   const canvasRef = useRef(null);
@@ -191,10 +152,6 @@ export default function Formation({ user, setAuthUser }) {
       showToast("Erreur lors de l'enregistrement.", "error");
     }
 
-    if (user?.role !== 'admin') {
-      localStorage.setItem('pleiade_registered', 'true');
-      setIsRegistered(true);
-    }
   };
 
   const handleShowInfo = (p) => {
@@ -458,7 +415,12 @@ export default function Formation({ user, setAuthUser }) {
 
   return (
     <div className="formation-page-wrapper centered-flex">
-       <button className="back-button-top-left" onClick={() => navigate('/')} type="button">
+       <button className="back-button-top-left" onClick={() => {
+          if (user?.role === 'admin') navigate('/admin', { replace: true });
+          else if (user?.role === 'boutique') navigate('/boutique', { replace: true });
+          else if (user?.role === 'client') navigate('/client', { replace: true });
+          else navigate('/', { replace: true });
+       }} type="button">
           <ArrowLeft size={20} />
         </button>
 
@@ -518,7 +480,7 @@ export default function Formation({ user, setAuthUser }) {
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-          <button className="plus-btn" onClick={() => (isAdmin || !isRegistered) ? handleOpenAddModal() : handleAdminCheck()}>
+          <button className="plus-btn" onClick={handleOpenAddModal}>
             <Plus size={24} />
           </button>
           {isAdmin && (
@@ -528,7 +490,7 @@ export default function Formation({ user, setAuthUser }) {
         </div>
 
         {/* Table des Inscrits - Visible seulement si Admin ou débloqué */}
-        {(isAdmin || !isRegistered || !showLoginModal) && ( // Show if admin, or not registered, or registered but admin logged in
+        {true && (
           <>
             <div className="stats-grid-formation">
               <div className="stat-card-formation glass-card">
@@ -600,21 +562,6 @@ export default function Formation({ user, setAuthUser }) {
                     <button className="close-btn" onClick={() => setShowImageModal({ open: false, src: '', name: '' })}><X /></button>
                 </div>
             </div>
-        )}
-
-        {/* Login Modal for Security */}
-        {showLoginModal && (
-          <div className="modal-overlay">
-            <div className="modal-card mini-modal">
-              <h3><Lock size={20}/> CONNEXION REQUISE</h3>
-              <p>Seul l'administrateur peut accéder à la liste des inscrits.</p>
-              <form onSubmit={handleLoginSubmit} className="login-form-mini" autoComplete="off">
-                <div className="input-group"><User size={18}/><input placeholder="Nom Admin" onChange={e => setAdminLogin({...adminLogin, name: e.target.value})}/></div>
-                <div className="input-group"><Lock size={18}/><input type="password" placeholder="Code Secret" onChange={e => setAdminLogin({...adminLogin, password: e.target.value})}/></div>
-                <button type="submit" className="btn-submit gold-btn">S'AUTHENTIFIER</button>
-              </form>
-            </div>
-          </div>
         )}
 
         {/* Registration Modal */}

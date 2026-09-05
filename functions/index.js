@@ -8,14 +8,23 @@ initializeApp();
 const auth = getAuth();
 const db = getFirestore();
 
-const requireAdmin = (request) => {
-  if (!request.auth || request.auth.token.role !== 'admin') {
+const requireAdmin = async (request) => {
+  if (!request.auth) {
+    throw new HttpsError('permission-denied', 'Réservé aux administrateurs.');
+  }
+
+  if (request.auth.token.role === 'admin') {
+    return;
+  }
+
+  const adminDoc = await db.collection('admins').doc(request.auth.uid).get();
+  if (!adminDoc.exists) {
     throw new HttpsError('permission-denied', 'Réservé aux administrateurs.');
   }
 };
 
 exports.createManagedAccount = onCall(async (request) => {
-  requireAdmin(request);
+  await requireAdmin(request);
   const { email, password, name, role, shopId } = request.data || {};
   const allowedRoles = ['admin', 'boutique', 'client', 'caissier', 'manager', 'partenariat', 'developpeur', 'designer'];
 
@@ -42,7 +51,7 @@ exports.createManagedAccount = onCall(async (request) => {
 });
 
 exports.getUserStats = onCall(async (request) => {
-  requireAdmin(request);
+  await requireAdmin(request);
   let pageToken;
   let total = 0;
   do {
@@ -55,7 +64,7 @@ exports.getUserStats = onCall(async (request) => {
 
 
 exports.assignUserRole = onCall(async (request) => {
-  requireAdmin(request);
+  await requireAdmin(request);
   const { uid, role, shopId } = request.data || {};
   if (!uid || !role) throw new HttpsError('invalid-argument', 'UID et rôle sont obligatoires.');
   await auth.setCustomUserClaims(uid, { role, ...(shopId ? { shopId } : {}) });

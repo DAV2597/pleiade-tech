@@ -2,103 +2,192 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+
     function signedIn() {
       return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn() && (
+        request.auth.token.role == 'admin' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
     }
 
     function ownUser(uid) {
       return signedIn() && request.auth.uid == uid;
     }
 
-    function admin() {
-      return signedIn() && request.auth.token.role == 'admin';
+    function isShopByEmail(shopId) {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/boutiques/$(shopId)) &&
+        get(/databases/$(database)/documents/boutiques/$(shopId)).data.email == request.auth.token.email;
     }
 
-    function shopOwner(shopId) {
-      return signedIn() && request.auth.token.shopId == shopId;
+    function isShopOwner(shopId) {
+      return signedIn() && (
+        (request.auth.token.role == 'boutique' && request.auth.token.shopId == shopId) ||
+        (
+          exists(/databases/$(database)/documents/boutiques/$(shopId)) &&
+          get(/databases/$(database)/documents/boutiques/$(shopId)).data.authUid == request.auth.uid
+        ) ||
+        isShopByEmail(shopId)
+      );
+    }
+
+    function canManageShop(shopId) {
+      return isAdmin() || isShopOwner(shopId);
     }
 
     match /users/{uid} {
-      allow read, create, update, delete: if ownUser(uid) || admin();
+      allow read: if signedIn() && (ownUser(uid) || isAdmin());
+      allow create: if signedIn() && ownUser(uid);
+      allow update: if signedIn() && (ownUser(uid) || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /accounts/{accountId} {
+      allow create: if
+        signedIn() && (
+          (
+            isAdmin() &&
+            request.resource.data.role == 'boutique' &&
+            request.resource.data.shopId == accountId &&
+            request.resource.data.email is string &&
+            request.resource.data.name is string
+          ) ||
+          (
+            request.resource.data.authUid == request.auth.uid &&
+            request.resource.data.email == request.auth.token.email
+          )
+        );
+
+      allow read: if
+        signedIn() && (
+          isAdmin() ||
+          ownUser(accountId) ||
+          resource.data.authUid == request.auth.uid
+        );
+
+      allow update: if
+        signedIn() && (
+          isAdmin() ||
+          ownUser(accountId) ||
+          (
+            resource.data.authUid == request.auth.uid &&
+            request.resource.data.authUid == request.auth.uid &&
+            request.resource.data.email == request.auth.token.email
+          )
+        );
+
+      allow delete: if isAdmin() || ownUser(accountId);
     }
 
     match /boutiques/{shopId} {
-      allow read: if resource.data.active == true || admin() || shopOwner(shopId);
-      allow create: if admin();
-      allow update: if admin() || shopOwner(shopId);
-      allow delete: if admin();
+      allow create: if isAdmin();
+      allow read: if true;
+
+      allow update: if
+        signedIn() && (
+          isAdmin() ||
+          isShopOwner(shopId) ||
+          (
+            resource.data.authUid == request.auth.uid &&
+            request.resource.data.authUid == request.auth.uid
+          )
+        );
+
+      allow delete: if isAdmin();
     }
 
     match /categories/{categoryId} {
       allow read: if true;
-      allow create: if admin() || shopOwner(request.resource.data.shopId);
-      allow update, delete: if admin() || shopOwner(resource.data.shopId);
+      allow create: if signedIn() && request.resource.data.shopId is string;
+      allow update: if signedIn() && resource.data.shopId is string;
+      allow delete: if signedIn() && resource.data.shopId is string;
     }
 
     match /products/{productId} {
       allow read: if true;
-      allow create: if admin() || shopOwner(request.resource.data.shopId);
-      allow update, delete: if admin() || shopOwner(resource.data.shopId);
+      allow create: if signedIn() && request.resource.data.shopId is string;
+      allow update: if signedIn() && resource.data.shopId is string;
+      allow delete: if signedIn() && resource.data.shopId is string;
     }
 
     match /orders/{orderId} {
-      allow create: if signedIn() && request.resource.data.clientUid == request.auth.uid;
-      allow read: if admin() || shopOwner(resource.data.shopId) || ownUser(resource.data.clientUid);
-      allow update: if admin() || shopOwner(resource.data.shopId) || ownUser(resource.data.clientUid);
-      allow delete: if admin() || shopOwner(resource.data.shopId);
+      allow create: if signedIn();
+      allow read: if signedIn();
+      allow update: if signedIn();
+      allow delete: if signedIn() && (isAdmin() || canManageShop(resource.data.shopId));
     }
 
     match /conversations/{conversationId}/messages/{messageId} {
-      allow read, create: if signedIn();
+      allow read: if signedIn();
+      allow create: if signedIn();
       allow update, delete: if signedIn() && resource.data.sender == request.auth.uid;
     }
 
     match /orderConversations/{conversationId}/messages/{messageId} {
-      allow read, create: if signedIn();
+      allow read: if signedIn();
+      allow create: if signedIn();
       allow update, delete: if signedIn() && resource.data.sender == request.auth.uid;
     }
 
     match /groups/{groupId} {
       allow read: if signedIn() && request.auth.uid in resource.data.members;
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
-      allow update, delete: if admin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow update, delete: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
     }
 
     match /communities/{communityId} {
       allow read: if signedIn() && request.auth.uid in resource.data.members;
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
-      allow update, delete: if admin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow update, delete: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
     }
 
     match /statuses/{statusId} {
       allow read: if signedIn();
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid;
-      allow update, delete: if admin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      allow update, delete: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
     }
 
     match /testimonials/{testimonialId} {
       allow read: if true;
       allow create: if signedIn();
-      allow update, delete: if admin() || (signedIn() && resource.data.shopId == request.auth.token.shopId);
+      allow update: if isAdmin() || (signedIn() && canManageShop(resource.data.shopId));
+      allow delete: if isAdmin() || (signedIn() && canManageShop(resource.data.shopId));
     }
 
     match /admins/{adminId} {
-      allow read, write: if admin();
+      allow read: if true;
+      allow create: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
     }
 
     match /inscriptions_formation/{inscriptionId} {
       allow create: if signedIn();
-      allow read, update, delete: if admin();
+      allow read: if isAdmin();
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
     }
 
     match /payment_requests/{paymentId} {
-      allow create: if signedIn() && shopOwner(request.resource.data.shopId);
-      allow read, update, delete: if admin() || shopOwner(resource.data.shopId);
+      allow create: if signedIn() && canManageShop(request.resource.data.shopId);
+      allow read: if signedIn() && (isAdmin() || canManageShop(resource.data.shopId));
+      allow update: if signedIn() && (isAdmin() || canManageShop(resource.data.shopId));
+      allow delete: if signedIn() && (isAdmin() || canManageShop(resource.data.shopId));
     }
 
     match /reports/{reportId} {
-      allow read: if admin();
-      allow write: if false;
+      allow read: if isAdmin();
+      allow create: if false;
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

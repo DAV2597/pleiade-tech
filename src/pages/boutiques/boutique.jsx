@@ -25,9 +25,9 @@ export default function Boutique({ onLogout, user }) {
 
     // Hero Carousel State
     const heroImages = [
-        "/hero-boutique-1.png",
-        "/hero-boutique-2.png",
-        "/hero-boutique-3.png"
+        "https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=1600&q=80",
+        "https://images.unsplash.com/photo-1523170335258-f5ed11844a49?auto=format&fit=crop&w=1600&q=80",
+        "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1600&q=80"
     ];
     const [currentHeroIndex, setCurrentHeroIndex] = useState(0);
 
@@ -217,6 +217,13 @@ export default function Boutique({ onLogout, user }) {
         setIsSubmitting(true);
         let categoryData = { ...newCategory };
 
+        const existingCategory = await getDocs(query(collection(db, 'categories'), where('shopId', '==', shopId), where('name', '==', (newCategory.name || '').trim())));
+        if (!editingCategory && !existingCategory.empty) {
+            alert('Cette catégorie existe déjà dans votre boutique.');
+            setIsSubmitting(false);
+            return;
+        }
+
         if (categoryData.file) {
             const imageUrl = await convertToBase64(categoryData.file);
             categoryData.img = imageUrl;
@@ -267,6 +274,16 @@ export default function Boutique({ onLogout, user }) {
         setIsSubmitting(true);
         let productData = { ...newProduct };
         productData.currency = productData.currency === 'CDF' ? 'CDF' : 'USD';
+
+        const productName = (newProduct.name || '').trim();
+        if (productName) {
+            const existingProduct = await getDocs(query(collection(db, 'products'), where('shopId', '==', shopId), where('name', '==', productName)));
+            if (!editingProduct && !existingProduct.empty) {
+                alert('Ce produit existe déjà dans votre boutique.');
+                setIsSubmitting(false);
+                return;
+            }
+        }
 
         if (productData.file) {
             const imageUrl = await convertToBase64(productData.file);
@@ -433,8 +450,8 @@ export default function Boutique({ onLogout, user }) {
                             <FaBell size={17} />
                             <span className="notification-badge">{notifications.filter(n => !n.read).length}</span>
                         </div>
-                        <button className="action-btn compact-control" onClick={handleLogout} title="Sign out">
-                            <FaSignOutAlt size={17} /><span className="header-action-label">Sign out</span>
+                        <button className="action-btn compact-control" onClick={handleLogout} title="Déconnexion" aria-label="Se déconnecter">
+                            <FaSignOutAlt size={17} />
                         </button>
                     </div>
                 </div>

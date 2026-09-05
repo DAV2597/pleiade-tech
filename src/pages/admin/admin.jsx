@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { db } from "../../firebase";
-import { collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, serverTimestamp, Timestamp, query, orderBy, where, getDocs } from "firebase/firestore";
+import { collection, onSnapshot, addDoc, doc, setDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp, query, orderBy, where, getDocs } from "firebase/firestore";
 import { 
     Plus, Power, Trash2, LayoutDashboard, Store, Users, Menu, Pencil, Download, ShoppingBag, Search, CalendarDays, Bell, Send,
     BarChart3, ChevronLeft, ChevronRight, UserPlus, Clock, LogOut, Award, History,
@@ -87,11 +87,15 @@ export default function Admin({ onLogout, initialTab = 'dashboard' }) {
     useEffect(() => {
         const loadUserStats = async () => {
             try {
-                const getUserStats = httpsCallable(getFunctions(), 'getUserStats');
-                const result = await getUserStats();
-                setTotalUsers(result.data.total);
+                const [usersSnap, adminsSnap, shopsSnap] = await Promise.all([
+                    getDocs(collection(db, 'users')),
+                    getDocs(collection(db, 'admins')),
+                    getDocs(collection(db, 'boutiques'))
+                ]);
+                setTotalUsers(usersSnap.size + adminsSnap.size + shopsSnap.size);
             } catch (error) {
                 console.error('Impossible de charger le nombre total d’utilisateurs:', error);
+                setTotalUsers(0);
             }
         };
         loadUserStats();
@@ -245,6 +249,25 @@ export default function Admin({ onLogout, initialTab = 'dashboard' }) {
             alert("Veuillez remplir tous les champs obligatoires.");
             return;
         }
+        const normalizedEmail = newShop.email.trim().toLowerCase();
+        const normalizedName = newShop.name.trim();
+
+        const [existingAccount, existingBoutiqueByEmail, existingBoutiqueByName] = await Promise.all([
+            getDocs(query(collection(db, 'accounts'), where('email', '==', normalizedEmail))),
+            getDocs(query(collection(db, 'boutiques'), where('email', '==', normalizedEmail))),
+            getDocs(query(collection(db, 'boutiques'), where('name', '==', normalizedName)))
+        ]);
+
+        if (!existingAccount.empty || !existingBoutiqueByEmail.empty) {
+            alert('Un compte ou une boutique avec ce mail existe déjà. Impossible d’enregistrer le même email deux fois.');
+            return;
+        }
+
+        if (!existingBoutiqueByName.empty) {
+            alert('Une boutique avec ce nom existe déjà. Vous ne pouvez pas enregistrer deux fois la même boutique.');
+            return;
+        }
+
         if (!isValidName(newShop.name) || !isValidEmail(newShop.email)) {
             alert('Veuillez vérifier le nom et l’adresse e-mail de la boutique.');
             return;
@@ -267,7 +290,6 @@ export default function Admin({ onLogout, initialTab = 'dashboard' }) {
             }
         }
 
-        // Date d'expiration initiale : Maintenant + 30 jours
         const initialExpiration = new Date();
         initialExpiration.setDate(initialExpiration.getDate() + 30);
 
@@ -275,29 +297,55 @@ export default function Admin({ onLogout, initialTab = 'dashboard' }) {
             const { password, ...shopData } = newShop;
             const shopRef = await addDoc(collection(db, "boutiques"), {
                 ...shopData,
-                img: imageUrl || "", // Use empty string if no image
+                img: imageUrl || "",
                 role: 'boutique',
+                email: normalizedEmail,
+                name: newShop.name.trim(),
                 active: true,
                 createdAt: serverTimestamp(),
-                validUntil: Timestamp.fromDate(initialExpiration)
+                validUntil: Timestamp.fromDate(initialExpiration),
+                cloudAccountCreated: false,
+                accountType: 'boutique'
             });
+
+            await setDoc(doc(db, 'accounts', shopRef.id), {
+                uid: shopRef.id,
+                shopId: shopRef.id,
+                email: normalizedEmail,
+                name: newShop.name.trim(),
+                role: 'boutique',
+                accountType: 'boutique',
+                createdAt: serverTimestamp(),
+                source: 'admin-panel'
+            }, { merge: true });
+
             try {
                 const token = auth.currentUser ? await auth.currentUser.getIdTokenResult() : null;
                 if (token?.claims?.role === 'admin') {
-                    const createAccount = httpsCallable(getFunctions(), 'createManagedAccount');
-                    const account = await createAccount({ email: newShop.email, password, name: newShop.name, role: 'boutique', shopId: shopRef.id });
-                    await updateDoc(shopRef, { authUid: account.data.uid });
+                    try {
+                        const createAccount = httpsCallable(getFunctions(), 'createManagedAccount');
+                        const account = await createAccount({ email: newShop.email, password, name: newShop.name, role: 'boutique', shopId: shopRef.id });
+                        await updateDoc(shopRef, { authUid: account.data.uid, cloudAccountCreated: true });
+                        await updateDoc(doc(db, 'accounts', shopRef.id), { authUid: account.data.uid, cloudAccountCreated: true });
+                    } catch (accountError) {
+                        console.warn('La création du compte Firebase de la boutique est indisponible pour le moment. La boutique est sauvegardée localement.', accountError);
+                        await updateDoc(shopRef, { cloudAccountCreated: false, note: 'La création automatique du compte boutique est désactivée tant que les fonctions Cloud Firebase ne sont pas déployées.' });
+                        await updateDoc(doc(db, 'accounts', shopRef.id), { cloudAccountCreated: false, note: 'La création automatique du compte boutique est désactivée tant que les fonctions Cloud Firebase ne sont pas déployées.' });
+                        alert('La boutique a bien été créée dans la base, mais la création du compte Firebase est actuellement indisponible. Activez les fonctions Cloud sur Firebase pour l’authentification automatique.');
+                    }
                 } else {
+                    await updateDoc(shopRef, { cloudAccountCreated: false, note: 'Compte Firebase non créé : droits admin manquants.' });
+                    await updateDoc(doc(db, 'accounts', shopRef.id), { cloudAccountCreated: false, note: 'Compte Firebase non créé : droits admin manquants.' });
                     throw new Error('Compte boutique : authentification administrateur Firebase requise.');
                 }
             } catch (accountError) {
-                await deleteDoc(shopRef);
-                throw accountError;
+                console.warn('Erreur lors de la création du compte boutique côté Cloud:', accountError);
             }
+
             setNewShop({ name: "", email: "", password: "", phone: "", address: "", img: null });
             setShopImagePreview(null);
             setShowForm(false);
-            alert("Boutique créée avec succès !");
+            alert("Boutique enregistrée avec succès.");
         } catch (error) {
             console.error("Erreur lors de la création de la boutique :", error);
             alert(`Erreur lors de la création de la boutique: ${error.message}`);
@@ -336,6 +384,16 @@ export default function Admin({ onLogout, initialTab = 'dashboard' }) {
             alert("Le nom et le code sont obligatoires.");
             return;
         }
+        const normalizedEmail = newAdmin.email.trim().toLowerCase();
+        const existingAdmin = await getDocs(query(collection(db, 'accounts'), where('email', '==', normalizedEmail)));
+        if (!editingAgent && !normalizedEmail) {
+            alert('L’e-mail est obligatoire pour créer le compte Firebase de l’agent.');
+            return;
+        }
+        if (!editingAgent && !existingAdmin.empty) {
+            alert('Une personne avec ce mail existe déjà. Utilisez un autre e-mail ou connectez-vous à ce compte.');
+            return;
+        }
         if (!editingAgent && !newAdmin.email) {
             alert("L’e-mail est obligatoire pour créer le compte Firebase de l’agent.");
             return;
@@ -364,7 +422,7 @@ export default function Admin({ onLogout, initialTab = 'dashboard' }) {
 
         const newAdminData = {
             name: newAdmin.name.toLowerCase(),
-            email: newAdmin.email.toLowerCase(),
+            email: normalizedEmail,
             role: newAdmin.role,
             img: imageUrl
         };

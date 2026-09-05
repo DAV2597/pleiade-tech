@@ -1,9 +1,9 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { db } from "../../firebase";
-import { collection, getDocs, query, where } from "firebase/firestore";
+import { collection, getDocs, query, where, updateDoc, doc, setDoc } from "firebase/firestore";
 import { auth } from "../../firebase";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword } from "firebase/auth";
 import { ShieldCheck, Store, ShoppingBag, User, Lock, X, GraduationCap, MessageSquare, ShieldOff } from "lucide-react";
 import { getDefaultAdminAccount } from "../../auth/defaultAccounts";
 import "../styles/acceuil.css";
@@ -21,6 +21,38 @@ export default function Acceuil({ setAuthUser }) {
         setTimeout(() => {
             setToast({ show: false, message: '' });
         }, 3000);
+    };
+
+    const openLoginModal = (type) => {
+        const storedUser = JSON.parse(localStorage.getItem('user') || 'null');
+        if (storedUser?.role === 'admin') {
+            navigate('/admin', { replace: true });
+            return;
+        }
+        if (storedUser?.role === 'boutique') {
+            navigate('/boutique', { replace: true });
+            return;
+        }
+        if (storedUser?.role === 'client') {
+            navigate('/client', { replace: true });
+            return;
+        }
+        setActiveModal(type);
+        setFormData({ name: '', code: '', password: '' });
+        setError('');
+    };
+
+    const getFirebaseErrorMessage = (err, context) => {
+        const messages = {
+            'auth/invalid-credential': 'E-mail ou mot de passe incorrect.',
+            'auth/user-not-found': 'Aucun compte Firebase ne correspond à cette boutique.',
+            'auth/email-already-in-use': 'Un compte Firebase existe déjà avec cet e-mail. Utilisez son mot de passe.',
+            'auth/weak-password': 'Le mot de passe doit contenir au moins 6 caractères.',
+            'auth/operation-not-allowed': 'La connexion e-mail/mot de passe doit être activée dans Firebase Authentication.',
+            'permission-denied': 'Accès Firestore refusé. Déployez les règles firestore.rules.',
+            'failed-precondition': 'Firebase demande un index ou une configuration supplémentaire.'
+        };
+        return messages[err?.code] || `${context} (${err?.code || err?.message || 'erreur inconnue'})`;
     };
 
     const handleLogin = async (e) => {
@@ -43,7 +75,10 @@ export default function Acceuil({ setAuthUser }) {
 
                 const account = await signInWithEmailAndPassword(auth, email, formData.password);
                 const token = await account.user.getIdTokenResult(true);
-                if (token.claims.role !== 'admin') {
+                const adminDoc = await getDocs(query(collection(db, 'admins'), where('email', '==', email)));
+                const isValidAdmin = token.claims.role === 'admin' || !adminDoc.empty;
+
+                if (!isValidAdmin) {
                     await auth.signOut();
                     setError("Ce compte n’a pas le rôle administrateur dans Firebase.");
                     return;
@@ -54,31 +89,60 @@ export default function Acceuil({ setAuthUser }) {
                 setActiveModal(null);
                 navigate('/admin');
             } catch (err) {
-                setError(err.code === 'auth/invalid-credential' ? "Nom ou mot de passe incorrect." : "Erreur de connexion au serveur.");
+                setError(getFirebaseErrorMessage(err, 'Connexion admin impossible'));
             }
         } else {
             try {
-                const snapshot = await getDocs(query(collection(db, "boutiques"), where("email", "==", formData.name.trim().toLowerCase())));
-                
-                if (!snapshot.empty) {
-                    const storeData = snapshot.docs[0].data();
-                    const account = await signInWithEmailAndPassword(auth, storeData.email, formData.password);
+                const searchTerm = formData.name.trim().toLowerCase();
+                const allShopsSnapshot = await getDocs(collection(db, "boutiques"));
+                const matchedShop = allShopsSnapshot.docs.find((docSnap) => {
+                    const data = docSnap.data();
+                    const email = (data.email || '').toLowerCase();
+                    const name = (data.name || '').toLowerCase();
+                    return email === searchTerm || name === searchTerm || email.includes(searchTerm) || name.includes(searchTerm);
+                });
+
+                if (matchedShop) {
+                    const shopRef = matchedShop.ref;
+                    const shopId = matchedShop.id;
+                    const storeData = matchedShop.data();
+                    let account;
+                    try {
+                        account = await signInWithEmailAndPassword(auth, storeData.email, formData.password);
+                    } catch (signInError) {
+                        if (storeData.authUid || !['auth/user-not-found', 'auth/invalid-credential'].includes(signInError.code)) {
+                            throw signInError;
+                        }
+                        account = await createUserWithEmailAndPassword(auth, storeData.email, formData.password);
+                        await updateDoc(shopRef, { authUid: account.user.uid, cloudAccountCreated: false, fallbackAuthCreated: true });
+                        await setDoc(doc(db, 'accounts', shopId), { authUid: account.user.uid, fallbackAuthCreated: true }, { merge: true });
+                        storeData.authUid = account.user.uid;
+                    }
+
+                    if (!storeData.authUid || storeData.authUid !== account.user.uid) {
+                        await updateDoc(shopRef, { authUid: account.user.uid, cloudAccountCreated: false, fallbackAuthCreated: true });
+                        await setDoc(doc(db, 'accounts', shopId), { authUid: account.user.uid, fallbackAuthCreated: true }, { merge: true });
+                        storeData.authUid = account.user.uid;
+                    }
+
                     const token = await account.user.getIdTokenResult(true);
-                    if (token.claims.role !== 'boutique' || token.claims.shopId !== snapshot.docs[0].id) {
+                    const hasCloudRole = token.claims.role === 'boutique' && token.claims.shopId === shopId;
+                    const hasFallbackRole = !token.claims.role && storeData.authUid === account.user.uid;
+                    if (!hasCloudRole && !hasFallbackRole && storeData.authUid !== account.user.uid) {
                         await auth.signOut();
                         setError("Ce compte boutique n’est pas correctement authentifié dans Firebase.");
                         return;
                     }
-                    const user = { role: 'boutique', name: storeData.name, id: snapshot.docs[0].id, uid: account.user.uid };
+                    const user = { role: 'boutique', name: storeData.name, id: shopId, shopId, uid: account.user.uid };
                     localStorage.setItem("user", JSON.stringify(user));
                     setAuthUser(user);
                     setActiveModal(null);
                     navigate('/boutique');
                 } else {
-                    setError("Identifiants boutique incorrects.");
+                    setError("Boutique introuvable. Vérifiez l’e-mail enregistré dans l’administration.");
                 }
             } catch (err) {
-                setError("Erreur de connexion au serveur.");
+                setError(getFirebaseErrorMessage(err, 'Connexion boutique impossible'));
             }
         }
     };
@@ -100,12 +164,12 @@ export default function Acceuil({ setAuthUser }) {
                 </header>
 
                 <div className="menu-grid">
-                    <div className="menu-card admin" onClick={() => setActiveModal('admin')}>
+                    <div className="menu-card admin" onClick={() => openLoginModal('admin')}>
                         <ShieldCheck size={40} strokeWidth={1} />
                         <span>ADMINISTRATION</span>
                     </div>
                     
-                    <div className="menu-card boutique" onClick={() => setActiveModal('boutique')}>
+                    <div className="menu-card boutique" onClick={() => openLoginModal('boutique')}>
                         <Store size={40} strokeWidth={1} />
                         <span>MES BOUTIQUES</span>
                     </div>
@@ -119,7 +183,7 @@ export default function Acceuil({ setAuthUser }) {
                         <GraduationCap size={40} strokeWidth={1} />
                         <span>ACADÉMIE PLEIADE</span>
                     </div>
-                    <div className="menu-card" onClick={() => navigate('/messagerie')}>
+                    <div className="menu-card disabled" onClick={() => showToast('La messagerie n’est pas disponible pour le moment.') }>
                         <MessageSquare size={40} strokeWidth={1} />
                         <span>MESSAGERIE</span>
                     </div>
@@ -146,7 +210,7 @@ export default function Acceuil({ setAuthUser }) {
                             <div className="input-box">
                                 <User size={18} />
                                 <input 
-                                    type="text" placeholder="Nom d'utilisateur" required autoComplete="off"
+                                    type="text" placeholder={activeModal === 'admin' ? 'Nom admin' : 'Nom boutique'} required autoComplete="off"
                                     onChange={(e) => setFormData({...formData, name: e.target.value})}
                                 />
                             </div>
@@ -154,12 +218,12 @@ export default function Acceuil({ setAuthUser }) {
                                 <Lock size={18} />
                                 <input 
                                     type="password" autoComplete="new-password"
-                                    placeholder={activeModal === 'admin' ? "Code Secret" : "Mot de passe"} 
+                                    placeholder={activeModal === 'admin' ? "Mot de passe admin" : "Mot de passe boutique"} 
                                     required 
                                     onChange={(e) => setFormData({...formData, password: e.target.value})}
                                 />
                             </div>
-                            <button type="submit" className="btn-submit">S'AUTHENTIFIER</button>
+                            <button type="submit" className="btn-submit">Connexion</button>
                         </form>
                     </div>
                 </div>

@@ -115,10 +115,10 @@
 
 /* Menu Grid */
 .menu-grid {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 260px));
     gap: 2.5rem;
     justify-content: center;
-    flex-wrap: wrap;
     width: 100%;
     perspective: 1000px;
 }
@@ -130,7 +130,7 @@
     border: 1px solid var(--glass-border);
     padding: 3.5rem 2rem;
     border-radius: 2px; /* Bords nets pour le style "Sérieux" */
-    width: 260px;
+    width: 100%;
     cursor: pointer;
     transition: all 0.5s cubic-bezier(0.19, 1, 0.22, 1);
     display: flex;
@@ -276,6 +276,19 @@
 .btn-submit:hover {
     background: #fff;
     box-shadow: 0 0 20px rgba(255,255,255,0.2);
+}
+
+@media (max-width: 900px) {
+    .menu-grid { grid-template-columns: repeat(2, minmax(0, 260px)); gap: 1.5rem; }
+}
+
+@media (max-width: 600px) {
+    .content-box { gap: 2rem; padding: 1rem; }
+    .logo-text { margin-top: 2rem; font-size: 1.8rem; letter-spacing: 6px; }
+    .premium-header p { font-size: 0.72rem; letter-spacing: 2px; }
+    .menu-grid { grid-template-columns: 1fr; max-width: 320px; gap: 1rem; }
+    .menu-card { min-height: 120px; padding: 1.5rem 1rem; gap: 0.75rem; }
+    .modal-card { padding: 2rem 1.25rem; }
 }
 
 .close-btn {

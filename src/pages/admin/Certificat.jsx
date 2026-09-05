@@ -13,7 +13,7 @@ export default function Certificat() {
   const [isGenerating, setIsGenerating] = useState(false);
 
   const defaultText = "A complété avec succès le programme de formation de haut niveau intitulé :";
-  
+
   const [certData, setCertData] = useState({
     nom: "",
     date: new Date().toISOString().split('T')[0],
@@ -89,7 +89,6 @@ export default function Certificat() {
         </div>
       </div>
 
-      {/* Modal de Configuration du Certificat */}
       {showModal && (
         <div className="modal-backdrop no-print" onClick={() => setShowModal(false)}>
           <div className="modal-content glass-card" style={{ maxWidth: '600px' }} onClick={e => e.stopPropagation()}>
@@ -124,47 +123,58 @@ export default function Certificat() {
       <div className="certificate-stage">
         <div className="certificate-stage-label no-print"><Award size={15}/> Aperçu haute définition</div>
         <div className="certificat-paper" id="certificat-print" ref={certRef}>
-        <div className="certificat-border" style={{ borderColor: certData.couleur }}>
-          <div className="rdc-header" style={{ '--certificate-accent': certData.couleur }}>
-            <div className="pleiade-stamp certificate-identity">
-              <div className="logo-round-container">
-                {certData.logo ? <img src={certData.logo} className="cert-logo-custom" style={{ borderColor: certData.couleur }} alt="Logo" /> : <Award size={50} color={certData.couleur} />}
+          <div className="certificat-border" style={{ borderColor: certData.couleur }}>
+            <div className="rdc-header" style={{ '--certificate-accent': certData.couleur }}>
+              <div className="pleiade-stamp certificate-identity">
+                <div className="logo-round-container">
+                  {certData.logo ? <img src={certData.logo} className="cert-logo-custom" style={{ borderColor: certData.couleur }} alt="Logo" /> : <Award size={50} color={certData.couleur} />}
+                </div>
+                <h2 className="company-name-cert">{certData.organisme}</h2>
+                <p className="rdc-text-header">REPUBLIQUE DEMOCRATIQUE DU CONGO</p>
               </div>
-              <h2 className="company-name-cert">{certData.organisme}</h2>
-              <p className="rdc-text-header">REPUBLIQUE DEMOCRATIQUE DU CONGO</p>
+
+              <div className="certificate-header-seal" style={{ borderColor: certData.couleur, color: certData.couleur }}>
+                <Award size={30}/><span>FORMATION<br/>PROFESSIONNELLE</span>
+              </div>
             </div>
 
-            <div className="certificate-header-seal" style={{ borderColor: certData.couleur, color: certData.couleur }}><Award size={30}/><span>FORMATION<br/>PROFESSIONNELLE</span></div>
-          </div>
+            <section className="certificate-center">
+              <p className="certificate-kicker" style={{ color: certData.couleur }}>ATTESTATION OFFICIELLE</p>
+              <h1 className="cert-title text-center" style={{ color: certData.couleur }}>{certData.titreCertificat}</h1>
+              <div className="certificate-rule" style={{ backgroundColor: certData.couleur }}></div>
+              <p className="cert-text">Il est officiellement certifié que</p>
+              <h2 className="cert-name-v2 text-center">{certData.nom.toUpperCase() || "[NOM DU RÉCIPIENDAIRE]"}</h2>
+              <p className="cert-desc-text">{certData.corpsTexte}</p>
+              <h3 className="cert-training-title text-center" style={{ borderColor: certData.couleur, color: certData.couleur }}>{certData.titreFormation || "Titre de la formation"}</h3>
+            </section>
 
-          <section className="certificate-center">
-            <p className="certificate-kicker" style={{ color: certData.couleur }}>ATTESTATION OFFICIELLE</p>
-            <h1 className="cert-title text-center" style={{ color: certData.couleur }}>{certData.titreCertificat}</h1>
-            <div className="certificate-rule" style={{ backgroundColor: certData.couleur }}></div>
-            <p className="cert-text">Il est officiellement certifié que</p>
-            <h2 className="cert-name-v2 text-center">{certData.nom.toUpperCase() || "[NOM DU RÉCIPIENDAIRE]"}</h2>
-            <p className="cert-desc-text">{certData.corpsTexte}</p>
-            <h3 className="cert-training-title text-center" style={{ borderColor: certData.couleur, color: certData.couleur }}>{certData.titreFormation || "Titre de la formation"}</h3>
-          </section>
+            <div className="cert-footer">
+              <div className="signature-box">
+                <p>L'Apprenti(e)</p>
+                <div className="signature-line"></div>
+                <span className="signature-label">SIGNATURE</span>
+              </div>
+              <div className="certificate-validation">
+                <div className="signature-box director-signature-box">
+                  <p>{certData.signataire}</p>
+                  <div className="signature-wrap">
+                    <img src="/sign.png" alt="Signature" className="certificate-signature" />
+                  </div>
+                  <span className="signature-label">SIGNATURE OFFICIELLE</span>
+                </div>
+                <div className="certificate-stamp-wrapper">
+                  <img src="/cachet.png" alt="Cachet Pleiade" className="certificate-stamp" />
+                  <span className="signature-label">CACHET OFFICIEL</span>
+                </div>
+              </div>
+            </div>
 
-          <div className="cert-footer">
-            <div className="signature-box">
-              <p>{certData.signataire}</p>
-              <div className="signature-line"></div>
-              <span className="signature-label">ADMIN</span>
-            </div>
-            <div className="signature-box">
-              <p>L'Apprenti(e)</p>
-              <div className="signature-line"></div>
-              <span className="signature-label">SIGNATURE</span>
-            </div>
-          </div>
-          <div className="date-box-v2">
+            <div className="date-box-v2">
               Fait à {certData.lieu}, le {certData.date ? new Date(certData.date).toLocaleDateString('fr-FR', {
                 day: 'numeric', month: 'long', year: 'numeric'
               }) : ""}
+            </div>
           </div>
-        </div>
         </div>
       </div>
     </div>

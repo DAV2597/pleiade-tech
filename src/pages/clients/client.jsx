@@ -324,9 +324,8 @@ export default function Client() {
                             <span className="cart-total-preview">{cart.reduce((sum, p) => sum + (p.discount || p.price) * p.qty, 0)} {cart[0]?.currency || 'USD'}</span>
                         </button>
                     )}
-                    <button onClick={async () => { if (currentUser) { await auth.signOut(); } else { navigate('/login'); } }} className="auth-button" title={currentUser ? 'Se déconnecter' : 'Se connecter'}>
+                    <button onClick={async () => { if (currentUser) { await auth.signOut(); } else { navigate('/login'); } }} className="auth-button" title={currentUser ? 'Se déconnecter' : 'Se connecter'} aria-label={currentUser ? 'Se déconnecter' : 'Se connecter'}>
                         {currentUser ? <LogOut size={18} /> : <UserCircle size={18} />}
-                        <span>{currentUser ? 'Sign out' : 'Sign in'}</span>
                     </button>
                 </div>
             </header>
